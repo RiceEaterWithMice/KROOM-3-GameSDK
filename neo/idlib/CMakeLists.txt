@@ -54,3 +54,5 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE precompiled.h)
 endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE cpptrace-lib)
 set_target_properties(${PROJECT_NAME} PROPERTIES FOLDER "libs")
+# idLib is linked into the game shared library, so it has to be position independent
+set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
