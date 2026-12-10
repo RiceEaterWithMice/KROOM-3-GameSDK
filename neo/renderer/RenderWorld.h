@@ -57,6 +57,13 @@ const int SHADERPARM_ALPHA			= 3;
 const int SHADERPARM_TIMESCALE		= 3;
 const int SHADERPARM_TIMEOFFSET		= 4;
 const int SHADERPARM_DIVERSITY		= 5;	// random between 0.0 and 1.0 for some effects (muzzle flashes, etc)
+// HUMANHEAD pdm
+const int SHADERPARM_MISC				= 6;	// aob
+const int SHADERPARM_ANY_DEFORM			= 9;	// Model deformation
+const int SHADERPARM_ANY_DEFORM_PARM1	= 10;	// Model deformation parameter1
+const int SHADERPARM_ANY_DEFORM_PARM2	= 11;	// Model deformation parameter2
+const int SHADERPARM_DISTANCE			= 12;	// CJR -- distance shader parm index, filled by the renderer
+// HUMANHEAD END
 const int SHADERPARM_MODE			= 7;	// for selecting which shader passes to enable
 const int SHADERPARM_TIME_OF_DEATH	= 7;	// for the monster skin-burn-away effect enable and time offset
 
@@ -93,6 +100,13 @@ ID_INLINE void SIMD_INIT_LAST_JOINT( idJointMat* joints, int numJoints )
 
 typedef bool( *deferredEntityCallback_t )( renderEntity_s*, const renderView_s* );
 
+
+// HUMANHEAD CJR: Beam node information, one entry per beam in the beam decl
+typedef struct hhBeamNodes_s
+{
+	idVec3					nodes[MAX_BEAM_NODES];
+} hhBeamNodes_t;
+// HUMANHEAD END
 
 typedef struct renderEntity_s
 {
@@ -168,6 +182,17 @@ typedef struct renderEntity_s
 	// this automatically implies noShadow
 	bool					noOverlays;				// force no overlays on this model
 	bool					skipMotionBlur;			// Mask out this object during motion blur
+
+	// HUMANHEAD: Prey entity render flags
+	bool					onlyVisibleInSpirit;	// only visible to views with viewSpiritEntities (spirit/deathwalk)
+	bool					onlyInvisibleInSpirit;	// hidden from views with viewSpiritEntities
+	bool					lowSkippable;			// bjk: skippable in low quality
+	bool					notInRenderDemos;		// rww: not recorded in render demos
+	float					eyeDistance;			// pdm: precalculated distance to eye, feeds SHADERPARM_DISTANCE
+	const hhDeclBeam*		declBeam;				// beam model information, NULL for non-beam models
+	hhBeamNodes_t*			beamNodes;				// beam node array (one hhBeamNodes_t per beam in the decl), not freed by the renderer
+	// HUMANHEAD END
+
 	int						forceUpdate;			// force an update (NOTE: not a bool to keep this struct a multiple of 4 bytes)
 	int						timeGroup;
 	int						xrayIndex;
@@ -194,6 +219,7 @@ typedef struct renderLight_s
 	bool					forceShadows;		// Used to override the material parameters
 	bool					noShadows;			// (should we replace this with material parameters on the shader?)
 	bool					noSpecular;			// (should we replace this with material parameters on the shader?)
+	bool					lowSkippable;		// HUMANHEAD bjk: skippable in low quality
 
 	bool					pointLight;			// otherwise a projection light (should probably invert the sense of this, because points are way more common)
 	bool					parallel;			// lightCenter gives the direction to the light at infinity
@@ -244,6 +270,7 @@ const int RDF_PORTALSKY_VIEW			= BIT( 6 ); // this view is the sky room render o
 const int RDF_PORTALSKY_ACTIVE			= BIT( 7 ); // a portal sky view was rendered before this view
 const int RDF_ATMOS_REPLACE_PORTALSKY	= BIT( 8 ); // portal sky was skipped, drop portal sky surfaces and let the atmos fill them
 
+class idMapFile;
 class idRenderWorld;
 class idRenderWorldLocal;
 class idRenderEntityCommitted;
@@ -330,6 +357,7 @@ typedef struct renderView_s
 	bool					cramZNear;			// for cinematics, we want to set ZNear much lower
 	bool					flipProjection;
 	bool					forceUpdate;		// for an update
+	bool					viewSpiritEntities;	// HUMANHEAD cjr: this view sees onlyVisibleInSpirit entities and not onlyInvisibleInSpirit ones
 
 	// time in milliseconds for shader effects and other time dependent rendering issues
 	int						time[2];
@@ -370,7 +398,7 @@ typedef struct modelTrace_s
 } modelTrace_t;
 
 
-static const int NUM_PORTAL_ATTRIBUTES = 4;
+static const int NUM_PORTAL_ATTRIBUTES = 5;	// HUMANHEAD: +1 for PS_BLOCK_SOUND
 
 typedef enum
 {
@@ -380,6 +408,7 @@ typedef enum
 	PS_BLOCK_LOCATION = 2,		// game map location strings often stop in hallways
 	PS_BLOCK_AIR = 4,			// windows between pressurized and unpresurized areas
 	PS_BLOCK_HAZARD = 8,		// toxic gas, lava, etc
+	PS_BLOCK_SOUND = 16,		// HUMANHEAD pdm: blocks sound completely, used on game portals (Prey uses bit 8, which is HAZARD here)
 
 	PS_BLOCK_ALL = ( 1 << NUM_PORTAL_ATTRIBUTES ) - 1
 } portalConnection_t;
@@ -543,6 +572,18 @@ public:
 	// Used by the sound system to do area flowing
 	virtual	int				NumPortalsInArea( int areaNum ) = 0;
 
+	// HUMANHEAD: game portals. Connect two areas that don't touch (Prey hhPortal / camera target pairs)
+	// for the game's PVS and sound connectivity. They have a winding and a portal handle like map portals
+	// (GetPortal, SetPortalState, NumPortals include them) but the renderer never flows a view or a light through them.
+	// RegisterGamePortals scans the map file's hhPortal entities that have a cameraTarget, call it right after InitFromMap.
+	virtual void			RegisterGamePortals( idMapFile* mapFile ) = 0;
+	virtual qhandle_t		FindGamePortal( const char* name ) const = 0;	// 0 if not found
+	virtual bool			IsGamePortal( qhandle_t handle ) const = 0;
+	virtual idVec3			GetGamePortalSrc( qhandle_t handle ) const = 0;
+	virtual idVec3			GetGamePortalDst( qhandle_t handle ) const = 0;
+	virtual int				NumGamePortalsInArea( int areaNum ) const = 0;
+	virtual void			DrawGamePortals( int mode, const idMat3& viewAxis ) = 0;	// mode 0 off, -1 all, n = portal n-1
+
 	// returns one portal from an area
 	virtual exitPortal_t	GetPortal( int areaNum, int portalNum ) = 0;
 
@@ -555,7 +596,7 @@ public:
 	// fraction location of the trace on the gui surface, or -1,-1 if no hit.
 	// This doesn't do any occlusion testing, simply ignoring non-gui surfaces.
 	// start / end are in global world coordinates.
-	virtual guiPoint_t		GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end ) const = 0;
+	virtual guiPoint_t		GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end, int interactiveMask = -1 ) const = 0;	// HUMANHEAD pdm: interactiveMask is accepted but unused, as in Prey
 
 	// Traces vs the render model, possibly instantiating a dynamic version, and returns true if something was hit
 	virtual bool			ModelTrace( modelTrace_t& trace, qhandle_t entityHandle, const idVec3& start, const idVec3& end, const float radius ) const = 0;
