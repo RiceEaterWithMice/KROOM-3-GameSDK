@@ -99,6 +99,15 @@ extern idCVar	g_monsters;
 extern idCVar	g_decals;
 extern idCVar	g_knockback;
 //extern idCVar	g_skill;				// HUMANHEAD pdm: not used
+// BFG shell menus read these (difficulty, game options, match settings)
+extern idCVar	g_skill;
+extern idCVar	g_nightmare;
+extern idCVar	g_roeNightmare;
+extern idCVar	g_leNightmare;
+extern idCVar	g_checkpoints;
+extern idCVar	net_inviteOnly;
+extern idCVar	aa_targetAimAssistEnable;
+extern idCVar	si_mode;
 extern idCVar	g_gravity;
 extern idCVar	g_skipFX;
 extern idCVar	g_skipParticles;

@@ -26,7 +26,6 @@ public:
 	virtual void			RadiusPush( const idVec3 &origin, const float radius, const float push, const idEntity *inflictor, const idEntity *ignore, float inflictorScale, const bool quake );
 	virtual gameReturn_t	RunFramePrey( const usercmd_t *clientCmds, int activeEditors );
 	virtual void			CacheDictionaryMedia( const idDict *dict );
-	virtual bool			Draw( int clientNum );
 
 	// added functionality functions
 	void					RegisterTalonTarget( idEntity *ent );
@@ -74,7 +73,7 @@ public:
 	virtual void			CreateInlinedProcClip(idEntity *clipOwner); //HUMANHEAD rww
 #endif
 
-	virtual bool			PlayerIsDeathwalking( void );
+	virtual bool			PlayerIsDeathwalking( void ) const;
 
 	idList<idEntity*>		talonTargets;
 	float					lastAIAlertRadius;

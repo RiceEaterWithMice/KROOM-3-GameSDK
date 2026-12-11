@@ -78,6 +78,8 @@ class idGameEditLocal;
 
 void gameError( const char *fmt, ... );
 
+#include "swf/SWF.h"
+
 #include "gamesys/Event.h"
 #include "gamesys/Class.h"
 #include "gamesys/SysCvar.h"
@@ -100,6 +102,7 @@ void gameError( const char *fmt, ... );
 #include "physics/Push.h"
 
 #include "Pvs.h"
+#include "Leaderboards.h"
 #include "MultiplayerGame.h"
 
 // HUMANHEAD
@@ -174,7 +177,17 @@ enum {
 	GAME_RELIABLE_MESSAGE_STARTSTATE,
 	GAME_RELIABLE_MESSAGE_MENU,
 	GAME_RELIABLE_MESSAGE_WARMUPTIME,
-	GAME_RELIABLE_MESSAGE_EVENT
+	GAME_RELIABLE_MESSAGE_EVENT,
+	GAME_RELIABLE_MESSAGE_LOBBY_COUNTDOWN		// BFG shell lobby countdown
+};
+
+// BFG expansion ids written into save game details (Prey is a standalone game)
+enum gameExpansionType_t
+{
+	GAME_BASE,
+	GAME_D3XP,
+	GAME_D3LE,
+	GAME_UNKNOWN
 };
 
 typedef enum {
@@ -439,7 +452,7 @@ public:
 	void					ServerClientDisconnect( int clientNum );
 	void					ServerProcessReliableMessage( int clientNum, const idBitMsg &msg );
 	void					ClientProcessReliableMessage( int clientNum, const idBitMsg &msg );
-	gameReturn_t			RunFramePrey( const usercmd_t *clientCmds, int activeEditors );
+	virtual gameReturn_t	RunFramePrey( const usercmd_t *clientCmds, int activeEditors ) = 0;
 	gameReturn_t			ClientPrediction( int clientNum, const usercmd_t *clientCmds, bool lastPredictFrame );
 	const char *			HandleGuiCommands( const char *menuCommand );
 	void					HandleMainMenuCommands( const char *menuCommand, idUserInterface *gui ) {}
@@ -807,6 +820,15 @@ protected:	// HUMANHEAD
 extern idGameEditLocal		gameEditLocal;
 extern idAnimManagerLocal		animationLibLocal;
 
+#include "Game_mainmenu.h"
+extern idGameMainMenuLocal	mainMenuLocal;
+
+#include "Game_dialogs.h"
+extern idGameDialogsLocal	dialogsLocal;
+
+#include "Game_achievements.h"
+extern idGameAchievementsLocal gameAchievementsLocal;
+
 //============================================================================
 
 class idGameError : public idException {
@@ -1104,5 +1126,10 @@ ID_INLINE int idEntityPtr<type>::GetEntityNum( void ) const {
 	//HUMANHEAD rww - take cent bits into account
 	return ( spawnId & ( ( 1 << GENTITYNUM_BITS_PLUSCENT ) - 1 ) );
 }
+
+// menus
+#include "menus/MenuWidget.h"
+#include "menus/MenuScreen.h"
+#include "menus/MenuHandler.h"
 
 #endif	/* !__GAME_LOCAL_H__ */

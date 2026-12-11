@@ -72,6 +72,7 @@ static gameExport_t			gameExport;
 
 // global animation lib
 idAnimManagerLocal				animationLibLocal;
+idAnimManager *					animationLib = &animationLibLocal;
 
 // the rest of the engine will only reference the "game" variable, while all local aspects stay hidden
 // HUMANHEAD mdl:  Commented out the old gameLocal because it was messing up tagging
@@ -1310,7 +1311,15 @@ void idGameLocal::InitFromNewMap( const char *mapName, idRenderWorld *renderWorl
 
 	uniqueObjects.Clear(); // HUMANHEAD mdl
 
-	this->gameType = ( gameType_t )idMath::ClampInt( GAME_SP, GAME_COUNT - 1, gameMode );
+	// BFG lobby game modes: -2 single player, -1 random, 0.. mode index. Prey's own
+	// gameType_t starts at GAME_SP (0) followed by the multiplayer modes.
+	if ( gameMode <= -2 ) {
+		this->gameType = GAME_SP;
+	} else if ( gameMode < 0 ) {
+		this->gameType = GAME_DM;
+	} else {
+		this->gameType = ( gameType_t )idMath::ClampInt( GAME_DM, GAME_LASTMAN, gameMode + 1 );
+	}
 
 	// BFG: server/client/multiplayer state comes from the engine
 	this->isMultiplayer = common->IsMultiplayer();
@@ -2751,8 +2760,8 @@ void idGameLocal::CalcFov( float base_fov, float &fov_x, float &fov_y ) const {
 	default :
 	case -1 :
 		// auto mode => use aspect ratio from resolution, assuming screen's pixels are squares
-		ratio_x = renderSystem->GetScreenWidth();
-		ratio_y = renderSystem->GetScreenHeight();
+		ratio_x = renderSystem->GetWidth();
+		ratio_y = renderSystem->GetHeight();
 		if(ratio_x <= 0.0f || ratio_y <= 0.0f)
 		{
 			// for some reason (maybe this is a dedicated server?) GetScreenWidth()/Height()
@@ -3139,11 +3148,6 @@ void idGameLocal::RunDebugInfo( void ) {
 #if GAMEPORTAL_PVS
 	if ( g_showGamePortals.GetInteger() ) {
 		gameRenderWorld->DrawGamePortals(g_showGamePortals.GetInteger(), gameLocal.GetLocalPlayer()->viewAngles.ToMat3());
-	}
-#endif
-#if GAMEPORTAL_SOUND
-	if ( g_showValidSoundAreas.GetInteger() ) {
-		gameRenderWorld->DrawValidSoundAreas(origin, gameLocal.GetLocalPlayer()->viewAngles.ToMat3());
 	}
 #endif
 
@@ -5026,9 +5030,6 @@ int idGameLocal::GetSpawnId( const idEntity* ent ) const {
 idGameLocal::ThrottleUserInfo
 ================
 */
-void idGameLocal::ThrottleUserInfo( void ) {
-	mpGame.ThrottleUserInfo();
-}
 
 /*
 ===========
@@ -5168,7 +5169,7 @@ void idGameLocal::DialogSoundMode(bool active) {
 	}
 }
 
-bool idGameLocal::PlayerIsDeathwalking(void) {
+bool idGameLocal::PlayerIsDeathwalking(void) const {
 	return false;
 }
 

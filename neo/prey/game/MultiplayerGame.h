@@ -44,7 +44,8 @@ typedef enum {
 	GAME_DM,
 	GAME_TOURNEY,
 	GAME_TDM,
-	GAME_LASTMAN
+	GAME_LASTMAN,
+	GAME_COUNT			// BFG shell code needs a count
 } gameType_t;
 
 typedef enum {

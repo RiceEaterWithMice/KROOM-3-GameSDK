@@ -810,44 +810,6 @@ gameReturn_t hhGameLocal::RunFramePrey( const usercmd_t *clientCmds, int activeE
 	return ret;
 }
 
-//	PDMMERGE PERSISTENTMERGE: Overridden, Done for 6-03-05 merge
-bool hhGameLocal::Draw( int clientNum ) {
-	//HUMANHEAD rww - dedicated server update
-	if (clientNum == -1) {
-		gameSoundWorld->PlaceListener( vec3_origin, mat3_identity, -1, gameLocal.time, "Undefined" );
-		return false;
-	}
-	//HUMANHEAD END
-
-	if ( isMultiplayer ) {
-		return mpGame.Draw( clientNum );
-	}
-
-	//HUMANHEAD: aob - changed idPlayer to hhPlayer
-	hhPlayer *player = static_cast<hhPlayer *>(entities[ clientNum ]);
-
-	if ( !player ) {
-		return false;
-	}
-
-	// render the scene
-	// HUMANHEAD pdm: added case of vehicle determining the player hud
-	if (player->InVehicle()) {
-		player->playerView.RenderPlayerView( player->GetVehicleInterfaceLocal()->GetHUD() );
-	}
-	else {
-		player->playerView.RenderPlayerView( player->hud );
-	}
-	// HUMANHEAD END
-
-#if INGAME_DEBUGGER_ENABLED					// HUMANHEAD pdm
-	debugger.UpdateDebugger();
-#endif
-
-	return true;
-}
-
-
 float hhGameLocal::GetTimeScale() const {
 	return hhMath::ClampFloat( VECTOR_EPSILON, 10.0f, cvarSystem->GetCVarFloat("timescale") );
 }
@@ -1254,7 +1216,7 @@ float hhGameLocal::TimeBasedRandomFloat(void) {
 	}
 }
 
-bool hhGameLocal::PlayerIsDeathwalking(void) {
+bool hhGameLocal::PlayerIsDeathwalking(void) const {
 	HH_ASSERT( !isMultiplayer );
 	hhPlayer *player = static_cast<hhPlayer *> (GetLocalPlayer());
 	HH_ASSERT( player );

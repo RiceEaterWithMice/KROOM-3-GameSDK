@@ -130,6 +130,7 @@ public:
 
 	// These are the canonical idDict to parameter parsing routines used by both the game and tools.
 	virtual void				ParseSpawnArgsToRenderLight( const idDict *args, renderLight_t *renderLight );
+	virtual void				ParseSpawnArgsToRenderEnvprobe( const idDict *args, renderEnvironmentProbe_t *renderEnvprobe );
 	virtual void				ParseSpawnArgsToRenderEntity( const idDict *args, renderEntity_t *renderEntity );
 	virtual void				ParseSpawnArgsToRefSound( const idDict *args, refSound_t *refSound );
 
@@ -193,16 +194,25 @@ public:
 	virtual void				PlayerGetAxis( idMat3 &axis ) const;
 	virtual void				PlayerGetViewAngles( idAngles &angles ) const;
 	virtual void				PlayerGetEyePosition( idVec3 &org ) const;
+	virtual bool				PlayerGetRenderView( renderView_t &rv ) const;
+	virtual void				PlayerEnableFreeCam( bool enabled );
 
 	// In game map editing support.
 	virtual const idDict *		MapGetEntityDict( const char *name ) const;
 	virtual void				MapSave( const char *path = NULL ) const;
 	virtual void				MapSetEntityKeyVal( const char *name, const char *key, const char *val ) const ;
 	virtual void				MapCopyDictToEntity( const char *name, const idDict *dict ) const;
+	virtual void				MapCopyDictToEntityAtOrigin( const idVec3 &origin, const idDict *dict ) const;
 	virtual int					MapGetUniqueMatchingKeyVals( const char *key, const char *list[], const int max ) const;
 	virtual void				MapAddEntity( const idDict *dict ) const;
 	virtual int					MapGetEntitiesMatchingClassWithString( const char *classname, const char *match, const char *list[], const int max ) const;
 	virtual void				MapRemoveEntity( const char *name ) const;
+	virtual bool				MapIsOnDisk() const;
+	virtual void				MapSaveEntitiesToEditFile( const idList<idDict> &entities ) const;
+	virtual void				MapRemoveEntityFromEditFile( const char *name ) const;
+	virtual void				MapSaveToEditFile( const idDict *dict, int index ) const;
+	virtual void				MapRemoveFromEditFile( int index ) const;
+	virtual void				MapClearEditFile() const;
 	virtual void				MapEntityTranslate( const char *name, const idVec3 &v ) const;
 
 	// In game script Debugging Support

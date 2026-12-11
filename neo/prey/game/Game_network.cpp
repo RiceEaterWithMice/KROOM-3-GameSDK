@@ -71,6 +71,8 @@ idCVar net_snapSuppress( "net_snapSuppress", "", CVAR_GAME, "", 0, 1 );
 idGameLocal::InitAsyncNetwork
 ================
 */
+idCVar net_inviteOnly( "net_inviteOnly", "1", CVAR_BOOL | CVAR_ARCHIVE, "whether or not the private server you create allows friends to join or invite only" );
+
 void idGameLocal::InitAsyncNetwork( void ) {
 	int i, type;
 
@@ -249,6 +251,7 @@ int idGameLocal::ClientRemapDecl( declType_t type, int index ) {
 	return clientDeclRemap[localClientNum][type][index];
 }
 
+#if PREY_LEGACY_NETCODE
 /*
 ================
 idGameLocal::ServerAllowClient
@@ -293,6 +296,7 @@ allowReply_t idGameLocal::ServerAllowClient( int numClients, const char *IP, con
 	Printf( "Rejecting client %s from IP %s: invalid password\n", guid, IP );
 	return ALLOW_BADPASS;
 }
+#endif // PREY_LEGACY_NETCODE
 
 /*
 ================
@@ -383,6 +387,7 @@ void idGameLocal::ServerClientDisconnect( int clientNum ) {
 
 }
 
+#if PREY_LEGACY_NETCODE
 /*
 ================
 idGameLocal::ServerWriteInitialReliableMessages
@@ -441,6 +446,7 @@ void idGameLocal::ServerWriteInitialReliableMessages( int clientNum ) {
 
 	mpGame.ServerWriteInitialReliableMessages( clientNum );
 }
+#endif // PREY_LEGACY_NETCODE
 
 /*
 ================
@@ -563,6 +569,7 @@ void idGameLocal::ReadGameStateFromSnapshot( const idBitMsgDelta &msg ) {
 	mpGame.ReadFromSnapshot( msg );
 }
 
+#if PREY_LEGACY_NETCODE
 /*
 ================
 idGameLocal::ServerWriteSnapshot
@@ -747,7 +754,9 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &ms
 	NET_MEMCPY( clientInPVS, snapshot->pvs, ( numPVSClients + 7 ) >> 3 ); //HUMANHEAD rww - testing out performance for simd memcpy
 	LittleRevBytes( clientInPVS, sizeof( int ), sizeof( clientInPVS ) / sizeof ( int ) );
 }
+#endif // PREY_LEGACY_NETCODE
 
+#if PREY_LEGACY_NETCODE
 /*
 ================
 idGameLocal::ServerApplySnapshot
@@ -756,6 +765,7 @@ idGameLocal::ServerApplySnapshot
 bool idGameLocal::ServerApplySnapshot( int clientNum, int sequence ) {
 	return ApplySnapshot( clientNum, sequence );
 }
+#endif // PREY_LEGACY_NETCODE
 
 /*
 ================
@@ -1084,6 +1094,7 @@ void idGameLocal::UpdateLagometer( int aheadOfServer, int dupeUsercmds ) {
 		}
 }
 
+#if PREY_LEGACY_NETCODE
 /*
 ================
 idGameLocal::ClientReadSnapshot
@@ -1455,7 +1466,9 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gam
 	// process entity events
 	ClientProcessEntityNetworkEventQueue();
 }
+#endif // PREY_LEGACY_NETCODE
 
+#if PREY_LEGACY_NETCODE
 /*
 ================
 idGameLocal::ClientApplySnapshot
@@ -1464,6 +1477,7 @@ idGameLocal::ClientApplySnapshot
 bool idGameLocal::ClientApplySnapshot( int clientNum, int sequence ) {
 	return ApplySnapshot( clientNum, sequence );
 }
+#endif // PREY_LEGACY_NETCODE
 
 /*
 ================
@@ -1896,6 +1910,7 @@ void idGameLocal::Tokenize( idStrList &out, const char *in ) {
 	}
 }
 
+#if PREY_LEGACY_NETCODE
 /*
 ===============
 idGameLocal::DownloadRequest
@@ -1957,6 +1972,7 @@ bool idGameLocal::DownloadRequest( const char *IP, const char *guid, const char 
 	}
 	return false;
 }
+#endif // PREY_LEGACY_NETCODE
 
 /*
 ===============
@@ -2099,4 +2115,66 @@ void idEventQueue::Enqueue( entityNetEvent_t *event, outOfOrderBehaviour_t behav
 		start = event;
 	}
 	end = event;
+}
+
+/*
+===============================================================================
+
+	BFG idGame network entry points.
+
+	The dhewm3 style Prey netcode above (compiled out with PREY_LEGACY_NETCODE)
+	is not wired to the BFG snapshot system yet, multiplayer is NOT functional.
+	Single player and the local listen-less loopback do not use these paths.
+
+===============================================================================
+*/
+
+/*
+================
+idGameLocal::ServerWriteSnapshot
+================
+*/
+void idGameLocal::ServerWriteSnapshot( idSnapShot &ss ) {
+	ss.SetTime( time );
+}
+
+/*
+================
+idGameLocal::ClientReadSnapshot
+================
+*/
+void idGameLocal::ClientReadSnapshot( const idSnapShot &ss ) {
+}
+
+/*
+================
+idGameLocal::ClientRunFrame
+================
+*/
+void idGameLocal::ClientRunFrame( idUserCmdMgr &cmdMgr, int activeEditors, bool lastPredictFrame, gameReturn_t &ret ) {
+	ret = gameReturn_t();
+}
+
+/*
+================
+idGameLocal::ProcessReliableMessage
+
+The networkSystem shim peels Prey's leading message type byte into 'type',
+put it back so Prey's handlers can parse the message unchanged.
+================
+*/
+void idGameLocal::ProcessReliableMessage( int clientNum, int type, const idBitMsg &msg ) {
+	byte buffer[ MAX_GAME_MESSAGE_SIZE ];
+	idBitMsg full;
+
+	full.InitWrite( buffer, sizeof( buffer ) );
+	full.WriteByte( type );
+	full.WriteData( msg.GetReadData(), msg.GetSize() );
+	full.BeginReading();
+
+	if ( common->IsClient() ) {
+		ClientProcessReliableMessage( clientNum, full );
+	} else {
+		ServerProcessReliableMessage( clientNum, full );
+	}
 }

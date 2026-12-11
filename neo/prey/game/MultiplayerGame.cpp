@@ -31,6 +31,16 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "Game_local.h"
 
+// BFG: the map list comes from the mapDef decls instead of the removed idFileSystem map query
+static int Prey_GetNumMaps() {
+	return declManager->GetNumDecls( DECL_MAPDEF );
+}
+
+static const idDict *Prey_GetMapDecl( int i ) {
+	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( declManager->DeclByIndex( DECL_MAPDEF, i, false ) );
+	return mapDef ? &mapDef->dict : NULL;
+}
+
 #if INGAME_DEBUGGER_ENABLED //HUMANHEAD rww - make debugger work in mp too
 	#include "../Prey/sys_debugger.h"
 #endif
@@ -2032,9 +2042,9 @@ void idMultiplayerGame::SetMapShot( void ) {
 	int mapNum = mapList->GetSelection( NULL, 0 );
 	const idDict *dict = NULL;
 	if ( mapNum >= 0 ) {
-		dict = fileSystem->GetMapDecl( mapNum );
+		dict = Prey_GetMapDecl( mapNum );
 	}
-	fileSystem->FindMapScreenshot( dict ? dict->GetString( "path" ) : "", screenshot, MAX_STRING_CHARS );
+	idStr::Copynz( screenshot, dict ? dict->GetString( "image", "" ) : "", MAX_STRING_CHARS );
 	mainGui->SetStateString( "current_levelshot", screenshot );
 }
 
@@ -2161,7 +2171,7 @@ const char* idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 			if ( voteIndex == VOTE_MAP ) {
 				int mapNum = mapList->GetSelection( NULL, 0 );
 				if ( mapNum >= 0 ) {
-					const idDict *dict = fileSystem->GetMapDecl( mapNum );
+					const idDict *dict = Prey_GetMapDecl( mapNum );
 					if ( dict ) {
 						ClientCallVote( VOTE_MAP, dict->GetString( "path" ) );
 					}
@@ -2583,7 +2593,7 @@ void idMultiplayerGame::UpdateHud( idPlayer *player, idUserInterface *hud ) {
 
 	//HUMANHEAD rww
 	if (player && player->entityNumber == gameLocal.localClientNum) {
-		char *selfRankStr;
+		const char *selfRankStr;
 		if (gameState == GAMEON) {
 			int myPlaceRank = -1;
 			for (i = 0; i < numRankedPlayers; i++) {
@@ -3185,9 +3195,9 @@ void idMultiplayerGame::ScanMapList()
 
 	mapList->Clear();
 	mapList->SetSelection(-1);
-	num = fileSystem->GetNumMaps();
+	num = Prey_GetNumMaps();
 	for (i = 0; i < num; i++) {
-		dict = fileSystem->GetMapDecl(i);
+		dict = Prey_GetMapDecl(i);
 		if (dict) {
 			// any MP gametype supported
 			bool isMP = false;
@@ -3895,12 +3905,12 @@ void idMultiplayerGame::ServerCallVote( int clientNum, const idBitMsg &msg ) {
 			bool oldPrecache = cvarSystem->GetCVarBool("com_precache");
 			cvarSystem->SetCVarBool("com_precache", false);
 			//HUMANHEAD END
-			int				num = fileSystem->GetNumMaps();
+			int				num = Prey_GetNumMaps();
 			int				i;
 			const idDict	*dict;
 			bool			haveMap = false;
 			for ( i = 0; i < num; i++ ) {
-				dict = fileSystem->GetMapDecl( i );
+				dict = Prey_GetMapDecl( i );
 				if ( dict && !idStr::Icmp( dict->GetString( "path" ), value ) ) {
 					//HUMANHEAD PCF rww 05/27/06 - demo map check
 					#ifdef ID_DEMO_BUILD

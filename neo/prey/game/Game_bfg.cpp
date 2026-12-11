@@ -173,7 +173,7 @@ idGameLocal::Preload
 ========================
 */
 void idGameLocal::Preload( const idPreloadManifest &manifest ) {
-	animationLibLocal.Preload( manifest );
+	// Prey has no preload manifest for animations, cache happens on first use
 }
 
 /*
@@ -207,7 +207,7 @@ void idGameLocal::GetSaveGameDetails( idSaveGameDetails &gameDetails ) {
 	mapFileNoExt.StripFileExtension();
 	declManager->SetDictStr( &gameDetails.descriptors, SAVEGAME_DETAIL_FIELD_MAP_FILE, mapFileNoExt.c_str() );
 	declManager->SetDictInt( &gameDetails.descriptors, SAVEGAME_DETAIL_FIELD_SAVE_VERSION, SAVEGAME_VERSION );
-	declManager->SetDictInt( &gameDetails.descriptors, SAVEGAME_DETAIL_FIELD_DIFFICULTY, g_skill.GetInteger() );
+	declManager->SetDictInt( &gameDetails.descriptors, SAVEGAME_DETAIL_FIELD_DIFFICULTY, 0 );
 	declManager->SetDictInt( &gameDetails.descriptors, SAVEGAME_DETAIL_FIELD_PLAYTIME, playTimeMs );
 
 	// the descriptors file is used later when saving, so the date has to be populated now

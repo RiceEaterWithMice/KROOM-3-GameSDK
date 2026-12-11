@@ -245,9 +245,20 @@ set(src_prey_hh
 	Prey/sys_preycmds.cpp
 )
 
+# BFG shell: SWF runtime, shell menus, dialogs, achievements and leaderboards
+# (taken from d3xp; HUD/PDA/scoreboard handlers stay with Prey's own .gui code)
+file(GLOB src_prey_swf game/swf/*.cpp)
+file(GLOB src_prey_menus game/menus/*.cpp)
+set(src_prey_shell
+	game/Game_mainmenu.cpp
+	game/Game_dialogs.cpp
+	game/Game_dialogs_local.cpp
+	game/Game_achievements.cpp
+	game/Leaderboards.cpp)
+
 file(GLOB src_prey_headers game/*.h game/*/*.h Prey/*.h)
 
-add_library(${PROJECT_NAME} SHARED ${src_prey_game} ${src_prey_hh} ${src_prey_headers})
+add_library(${PROJECT_NAME} SHARED ${src_prey_game} ${src_prey_hh} ${src_prey_swf} ${src_prey_menus} ${src_prey_shell} ${src_prey_headers})
 target_compile_definitions(${PROJECT_NAME} PRIVATE GAME_DLL HUMANHEAD)
 target_include_directories(${PROJECT_NAME} PRIVATE
 	${CMAKE_CURRENT_SOURCE_DIR}/game

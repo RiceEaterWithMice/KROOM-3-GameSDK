@@ -3044,15 +3044,8 @@ void idPhantomObjects::Restore( idRestoreGame *savefile ) {
 		savefile->ReadInt( targetTime[ i ] );
 	}
 
-	if ( savefile->GetBuildNumber() == INITIAL_RELEASE_BUILD_NUMBER ) {
-		// these weren't saved out in the first release
-		for( i = 0; i < num; i++ ) {
-			lastTargetPos[ i ].Zero();
-		}
-	} else {
-		for( i = 0; i < num; i++ ) {
-			savefile->ReadVec3( lastTargetPos[ i ] );
-		}
+	for( i = 0; i < num; i++ ) {
+		savefile->ReadVec3( lastTargetPos[ i ] );
 	}
 }
 

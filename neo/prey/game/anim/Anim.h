@@ -662,7 +662,7 @@ public:
 	virtual int					JointIndex( const char *name );
 	virtual const char *		JointName( int index ) const;
 
-	virtual void				ClearAnimsInUse( void );
+	virtual void				ClearAnimsInUse( void ) {}
 	virtual void				FlushUnusedAnims( void );
 	void						PrintMemInfo( MemInfo_t *mi );	// HUMANHEAD pdm
 

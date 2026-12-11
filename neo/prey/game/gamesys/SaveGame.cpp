@@ -1551,7 +1551,7 @@ void idRestoreGame::ReadUserInterface( idUserInterface*& ui )
 			}
 			else
 			{
-				ui->StateChanged( gameLocal.fast.time );
+				ui->StateChanged( gameLocal.time );
 			}
 		}
 	}

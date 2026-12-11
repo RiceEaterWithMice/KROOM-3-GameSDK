@@ -2404,3 +2404,89 @@ void idGameEditLocal::MSG_WriteThreadInfo( idBitMsg *msg, const idThread *thread
 	msg->WriteBits( (int)const_cast<idThread *>( thread )->IsWaiting(), 1 );
 	msg->WriteBits( (int)const_cast<idThread *>( thread )->IsDying(), 1 );
 }
+
+/*
+================
+idGameEditLocal::ParseSpawnArgsToRenderEnvprobe
+Prey has no environment probes, only fill in the origin.
+================
+*/
+void idGameEditLocal::ParseSpawnArgsToRenderEnvprobe( const idDict *args, renderEnvironmentProbe_t *renderEnvprobe ) {
+	memset( renderEnvprobe, 0, sizeof( *renderEnvprobe ) );
+	args->GetVector( "origin", "", renderEnvprobe->origin );
+}
+
+/*
+================
+idGameEditLocal::PlayerGetRenderView
+================
+*/
+bool idGameEditLocal::PlayerGetRenderView( renderView_t &rv ) const {
+	idPlayer *player = gameLocal.GetLocalPlayer();
+	if ( player == NULL ) {
+		return false;
+	}
+	renderView_t *view = player->GetRenderView();
+	if ( view ) {
+		rv = *view;
+		return true;
+	}
+	return false;
+}
+
+/*
+================
+idGameEditLocal::PlayerEnableFreeCam
+Not supported by the Prey player.
+================
+*/
+void idGameEditLocal::PlayerEnableFreeCam( bool enabled ) {
+}
+
+/*
+================
+Map edit file (BFG editor round trip) is not supported by the Prey game module.
+================
+*/
+bool idGameEditLocal::MapIsOnDisk() const {
+	return false;
+}
+
+void idGameEditLocal::MapSaveEntitiesToEditFile( const idList<idDict> &entities ) const {
+}
+
+void idGameEditLocal::MapRemoveEntityFromEditFile( const char *name ) const {
+}
+
+void idGameEditLocal::MapSaveToEditFile( const idDict *dict, int index ) const {
+}
+
+void idGameEditLocal::MapRemoveFromEditFile( int index ) const {
+}
+
+void idGameEditLocal::MapClearEditFile() const {
+}
+
+/*
+================
+idGameEditLocal::MapCopyDictToEntityAtOrigin
+================
+*/
+void idGameEditLocal::MapCopyDictToEntityAtOrigin( const idVec3 &origin, const idDict *dict ) const {
+	idMapFile *mapFile = gameLocal.GetLevelMap();
+	if ( mapFile ) {
+		idMapEntity *mapent = mapFile->FindEntityAtOrigin( origin );
+		if ( mapent ) {
+			for ( int i = 0; i < dict->GetNumKeyVals(); i++ ) {
+				const idKeyValue *kv = dict->GetKeyVal( i );
+				const char *key = kv->GetKey();
+				const char *val = kv->GetValue();
+				if ( val[0] == '\0' ) {
+					mapent->epairs.Delete( key );
+				} else {
+					mapent->epairs.Set( key, val );
+				}
+			}
+		}
+	}
+}
